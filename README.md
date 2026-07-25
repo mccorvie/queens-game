@@ -23,12 +23,12 @@ Click a cell once to place an **×** mark, click again to place a **♛ queen**,
 |------|-------------|
 | `queens` | Main game (open in a browser) |
 | `puzzles.js` | Puzzle definitions |
-| `editor.html` | Tool for extracting new puzzles from screenshots |
+| `queens-editor.html` | Tool for extracting new puzzles from screenshots |
 | `fetch-levels.py` | Script for fetching puzzle data |
 
 ## Adding Puzzles
 
-Open `editor.html`, paste or drop a screenshot of a Queens board, mark the grid corners, click **Detect Regions**, review and fix the color map, then click **Generate Config**. Paste the output into the `PUZZLES` array in `puzzles.js`.
+Open `queens-editor.html`, paste or drop a screenshot of a Queens board, mark the grid corners, click **Detect Regions**, review and fix the color map, then click **Generate Config**. Paste the output into the `PUZZLES` array in `puzzles.js`.
 
 ## Running Locally
 

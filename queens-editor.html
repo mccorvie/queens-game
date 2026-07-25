@@ -284,8 +284,9 @@
       <div class="btn-row">
         <label>Grid size: <input type="number" id="grid-size" value="8" min="3" max="15"></label>
       </div>
-      <p class="info">Click the <strong style="color:#ff4444">top-left</strong> corner of the grid, then the <strong style="color:#44ff44">bottom-right</strong> corner.</p>
+      <p class="info">Corners are auto-detected on load. Click the <strong style="color:#ff4444">top-left</strong> corner of the grid, then the <strong style="color:#44ff44">bottom-right</strong> corner to override.</p>
       <div class="btn-row">
+        <button id="btn-auto-corners">Auto-detect Corners</button>
         <button id="btn-reset-corners">Reset Corners</button>
       </div>
       <div class="status" id="corner-status">Waiting for top-left corner click...</div>
@@ -398,6 +399,9 @@ function init() {
   imgCanvas.addEventListener('click', onCanvasClick);
 
   // Buttons
+  document.getElementById('btn-auto-corners').addEventListener('click', () => {
+    if (img) applyAutoDetectedCorners();
+  });
   document.getElementById('btn-reset-corners').addEventListener('click', resetCorners);
   document.getElementById('btn-analyze').addEventListener('click', analyze);
   document.getElementById('btn-re-cluster').addEventListener('click', () => {
@@ -441,13 +445,7 @@ function loadImageFile(file) {
 
       imgCtx.drawImage(img, 0, 0);
 
-      // Default corners to full image bounds
-      cornerTL = {x: 0, y: 0};
-      cornerBR = {x: img.width, y: img.height};
-      cornerState = 'done';
-      document.getElementById('corner-status').textContent = 'Corners default to image bounds. Click to adjust, or go ahead and analyze.';
-      drawCornerMarkers();
-      drawGridOverlay();
+      applyAutoDetectedCorners();
 
       document.getElementById('drop-zone').innerHTML = '<p>Image loaded! Click below to change.</p><input type="file" id="file-input" accept="image/*" style="display:none">';
       document.getElementById('drop-zone').querySelector('input').addEventListener('change', (ev) => {
@@ -457,6 +455,82 @@ function loadImageFile(file) {
     img.src = e.target.result;
   };
   reader.readAsDataURL(file);
+}
+
+// ============================================================
+// AUTO CORNER DETECTION
+// ============================================================
+// Screenshots from the puzzle source typically have a thin white
+// margin around the outside and a thin black border just inside
+// that, surrounding the actual grid. Scan inward from each edge
+// along several parallel lines to find where those near-white /
+// near-black border pixels give way to sustained puzzle-cell
+// colors, and use that as the grid boundary.
+function autoDetectCorners() {
+  const w = img.width, h = img.height;
+  const data = imgCtx.getImageData(0, 0, w, h).data;
+  const get = (x, y) => {
+    const i = (y * w + x) * 4;
+    return [data[i], data[i + 1], data[i + 2]];
+  };
+  const isBorderPixel = (r, g, b) =>
+    (r > 225 && g > 225 && b > 225) || (r < 70 && g < 70 && b < 70);
+  const RUN = 6; // consecutive non-border pixels required to confirm the grid has started
+
+  function scanBoundary(getPixelAt, length) {
+    let run = 0;
+    for (let i = 0; i < length; i++) {
+      const [r, g, b] = getPixelAt(i);
+      if (!isBorderPixel(r, g, b)) {
+        run++;
+        if (run >= RUN) return i - RUN + 1;
+      } else {
+        run = 0;
+      }
+    }
+    return 0; // no border found; grid starts at the edge
+  }
+
+  function median(arr) {
+    const s = [...arr].sort((a, b) => a - b);
+    return s[Math.floor(s.length / 2)];
+  }
+
+  const fractions = [0.3, 0.4, 0.5, 0.6, 0.7];
+
+  const left = median(fractions.map(f => {
+    const y = Math.round(h * f);
+    return scanBoundary(i => get(i, y), Math.floor(w / 2));
+  }));
+  const right = w - 1 - median(fractions.map(f => {
+    const y = Math.round(h * f);
+    return scanBoundary(i => get(w - 1 - i, y), Math.floor(w / 2));
+  }));
+  const top = median(fractions.map(f => {
+    const x = Math.round(w * f);
+    return scanBoundary(i => get(x, i), Math.floor(h / 2));
+  }));
+  const bottom = h - 1 - median(fractions.map(f => {
+    const x = Math.round(w * f);
+    return scanBoundary(i => get(x, h - 1 - i), Math.floor(h / 2));
+  }));
+
+  // Nudge a couple pixels further inward for safety margin
+  const margin = 2;
+  return {
+    tl: { x: Math.min(left + margin, right), y: Math.min(top + margin, bottom) },
+    br: { x: Math.max(right - margin, left), y: Math.max(bottom - margin, top) }
+  };
+}
+
+function applyAutoDetectedCorners() {
+  const { tl, br } = autoDetectCorners();
+  cornerTL = tl;
+  cornerBR = br;
+  cornerState = 'done';
+  document.getElementById('corner-status').textContent = 'Corners auto-detected. Click to adjust, or go ahead and analyze.';
+  drawCornerMarkers();
+  drawGridOverlay();
 }
 
 // ============================================================

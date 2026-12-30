@@ -23,10 +23,21 @@ Click a cell once to place an **×** mark, click again to place a **♛ queen**,
 |------|-------------|
 | `queens` | Main game (open in a browser) |
 | `puzzles.js` | Puzzle definitions |
+| `update-puzzles.py` | Adds any missing official puzzles to `puzzles.js` from the web |
 | `queens-editor.html` | Tool for extracting new puzzles from screenshots |
 | `fetch-levels.py` | Script for fetching puzzle data |
 
 ## Adding Puzzles
+
+To add every missing official puzzle, up to today's:
+
+```bash
+./update-puzzles.py            # --dry-run to preview
+```
+
+It cross-checks several answer sites, only accepts boards with exactly one solution, and never changes existing entries.
+
+To add one by hand:
 
 Open `queens-editor.html`, paste or drop a screenshot of a Queens board, mark the grid corners, click **Detect Regions**, review and fix the color map, then click **Generate Config**. Paste the output into the `PUZZLES` array in `puzzles.js`.
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Fetch puzzle levels from GitHub and convert to puzzles.js format.
+Fetch puzzle levels from GitHub and convert to puzzles-queens.js format.
 Probes level1.ts through level445.ts and extracts colorRegions data.
 """
 
@@ -111,7 +111,7 @@ def main():
     # Sort by puzzle number
     puzzles.sort(key=lambda p: p['number'])
 
-    # Write as puzzles.js format
+    # Write as puzzles-queens.js format
     output_path = "puzzle-extract.js"
     with open(output_path, 'w') as f:
         f.write("// Extracted from github.com/abd0-omar/queens-game-linkedin\n")

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """
-Fill in every missing official puzzle in puzzles.js, up to today's.
+Fill in every missing official puzzle in puzzles-queens.js, up to today's.
 
-    ./update-puzzles.py             # add whatever is missing
-    ./update-puzzles.py --dry-run   # report only, write nothing
-    ./update-puzzles.py --check 700 816   # compare existing entries to the web
+    ./update-queens.py             # add whatever is missing
+    ./update-queens.py --dry-run   # report only, write nothing
+    ./update-queens.py --check 700 816   # compare existing entries to the web
 
 Boards come from two independent answer sites. A board is only used if it is
 well formed and has exactly one solution. Sites that disagree about a board
@@ -26,7 +26,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-PUZZLES_JS = Path(__file__).resolve().parent / "puzzles.js"
+PUZZLES_JS = Path(__file__).resolve().parent / "puzzles-queens.js"
 ANCHOR_NUMBER, ANCHOR_DATE = 655, date(2026, 2, 14)  # same anchor as queens.html
 USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) queens-puzzle-updater"
 DELAY = 0.3  # seconds between requests, to be polite
@@ -164,7 +164,7 @@ def look_up(number):
     return json.loads(grid), message + extra
 
 
-# ── puzzles.js ───────────────────────────────────────────────────────────────
+# ── puzzles-queens.js ───────────────────────────────────────────────────────────────
 
 ENTRY = re.compile(r"^[ \t]*\{\s*number:\s*(\d+),", re.M)
 
@@ -176,13 +176,13 @@ def existing_grids(text):
         rows = re.match(r"\s*(\[\s*(?:\[[\d,\s]*\],?\s*)+\])", body)[1]
         number = int(m[1])
         if number in grids:
-            sys.exit(f"puzzles.js lists #{number} twice; fix that first.")
+            sys.exit(f"puzzles-queens.js lists #{number} twice; fix that first.")
         grids[number] = json.loads(re.sub(r",(\s*\])", r"\1", rows))
     # Guard against hand-edited entries this parser cannot see, which would
     # otherwise look missing and be added a second time.
     expected = len(re.findall(r"^(?!\s*//).*?\bnumber:\s*\d", text, re.M))
     if expected != len(grids):
-        sys.exit(f"Only understood {len(grids)} of {expected} entries in puzzles.js; not touching it.")
+        sys.exit(f"Only understood {len(grids)} of {expected} entries in puzzles-queens.js; not touching it.")
     return grids
 
 
@@ -216,7 +216,7 @@ def write_atomically(path, text):
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Add missing puzzles to puzzles.js.")
+    ap = argparse.ArgumentParser(description="Add missing puzzles to puzzles-queens.js.")
     ap.add_argument("--dry-run", action="store_true", help="look up puzzles but write nothing")
     ap.add_argument("--check", nargs="+", type=int, metavar="N",
                     help="compare these existing puzzles with the web; writes nothing")
@@ -236,7 +236,7 @@ def main():
 
     missing = [n for n in range(1, latest_number() + 1) if n not in have]
     if not missing:
-        print(f"puzzles.js is up to date (#{max(have)}).")
+        print(f"puzzles-queens.js is up to date (#{max(have)}).")
         return 0
 
     added, failed = 0, 0

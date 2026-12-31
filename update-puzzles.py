@@ -6,7 +6,7 @@ Fill in every missing official puzzle in puzzles.js, up to today's.
     ./update-puzzles.py --dry-run   # report only, write nothing
     ./update-puzzles.py --check 700 816   # compare existing entries to the web
 
-Boards come from three independent answer sites. A board is only used if it is
+Boards come from two independent answer sites. A board is only used if it is
 well formed and has exactly one solution. Sites that disagree about a board
 cause it to be skipped; a board only one site has is added, with a note.
 
@@ -73,38 +73,6 @@ def from_thewordfinder(number):
     return None
 
 
-def from_zipgameonline(number):
-    """Only 8 colors are used, so regions are traced from thick cell borders."""
-    html = fetch(f"https://zipgameonline.com/linkedin-queens-answers/day-{number}")
-    m = re.search(r'aria-label="Solved Queens board".*?repeat\((\d+),(.*?)</section>', html, re.S)
-    if not m:
-        return None
-    n = int(m[1])
-    cells = []
-    for attrs in re.findall(r"<div ([^>]*cell-color-\d[^>]*)>", m[2]):
-        side = {s: int(w) for s, w in re.findall(r"border-(\w+)-width:(\d+)px", attrs)}
-        cells.append((re.search(r"cell-color-(\d+)", attrs)[1], side))
-    if len(cells) != n * n or any(len(side) != 4 for _, side in cells):
-        return None
-    label = [None] * (n * n)
-    count = 0
-    for start in range(n * n):
-        if label[start] is not None:
-            continue
-        label[start], stack = count, [start]
-        while stack:
-            i = stack.pop()
-            r, c = divmod(i, n)
-            for side, ok, j in (("top", r > 0, i - n), ("bottom", r < n - 1, i + n),
-                                ("left", c > 0, i - 1), ("right", c < n - 1, i + 1)):
-                if (ok and label[j] is None and cells[i][1][side] < 2
-                        and cells[i][0] == cells[j][0]):
-                    label[j] = count
-                    stack.append(j)
-        count += 1
-    return to_rows(label, n)
-
-
 def from_awa(number):
     """Every region has its own fill color. Goes all the way back to #1."""
     html = fetch(f"https://awa.games/linkedin-games/queens/{number}/")
@@ -118,7 +86,6 @@ def from_awa(number):
 
 SOURCES = {
     "thewordfinder.com": from_thewordfinder,
-    "zipgameonline.com": from_zipgameonline,
     "awa.games": from_awa,
 }
 

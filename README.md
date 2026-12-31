@@ -35,7 +35,7 @@ To add every missing official puzzle, up to today's:
 ./update-puzzles.py            # --dry-run to preview
 ```
 
-It cross-checks several answer sites, only accepts boards with exactly one solution, and never changes existing entries.
+It cross-checks two answer sites, only accepts boards with exactly one solution, and never changes existing entries.
 
 To add one by hand:
 
